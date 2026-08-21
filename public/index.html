@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDN Controller — Moving Target Defense</title>
+  <meta name="description" content="SDN Moving Target Defense controller dashboard for real-time network monitoring and virtual IP management">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- ── Sidebar ── -->
+  <aside id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 6v6l4 2"/>
+          <circle cx="12" cy="12" r="3" fill="currentColor" opacity="0.3"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">SDN Controller</span>
+        <span class="brand-version">MTD v1.0</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#controls-section" class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </a>
+      <a href="#proxy-section" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Live Proxy
+      </a>
+      <a href="#topology-section" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4M9.5 14.5L7 17M14.5 14.5L17 17"/></svg>
+        Topology
+      </a>
+      <a href="#flow-section" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        Flow Table
+      </a>
+      <a href="#log-section" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Security
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="connection-status" id="connectionStatus">
+        <span class="conn-dot"></span>
+        <span class="conn-text">Connecting…</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ── -->
+  <div id="app">
+    <!-- ── Top Bar ── -->
+    <header id="topbar">
+      <div class="topbar-left">
+        <h1>Dashboard</h1>
+        <span class="topbar-breadcrumb">SDN Controller / Moving Target Defense</span>
+      </div>
+      <div class="topbar-right">
+        <span class="mode-badge" id="modeBadge">● Checking Mode...</span>
+        <div class="status-indicator" id="statusChip">
+          <span class="dot"></span>
+          <span class="label">Offline</span>
+        </div>
+        <div class="header-stat">
+          <span class="header-stat-label">Shuffles</span>
+          <span class="header-stat-value" id="shuffleCountHeader">0</span>
+        </div>
+        <div class="header-stat">
+          <span class="header-stat-label">Interval</span>
+          <span class="header-stat-value" id="intervalHeader">30s</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── Page Content ── -->
+    <main id="main">
+      <!-- ── Controls ── -->
+      <section class="controls" id="controls-section">
+        <div class="controls-left">
+          <button id="btnToggle" class="btn btn-primary" onclick="toggleController()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><polygon points="4,2 14,8 4,14"/></svg>
+            Start
+          </button>
+          <button class="btn btn-outline" onclick="manualShuffle()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 8a6 6 0 0111.5-2.3l-1.8.7A4 4 0 004 8h2.5L3 12 0 8zm14 0l-3-4-3 4h2.5a4 4 0 01-6.3 2.6l-1.5 1.2A6 6 0 0014 8z"/></svg>
+            Shuffle Now
+          </button>
+          <button class="btn btn-danger-outline" onclick="simulateAttack()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.5 4.5H14l-3.5 2.8 1.3 4.2L8 10l-3.8 2.5 1.3-4.2L2 5.5h4.5z"/></svg>
+            Simulate Attack
+          </button>
+        </div>
+        <div class="controls-right">
+          <div class="control-field">
+            <label for="strategySelect">Strategy</label>
+            <select id="strategySelect" onchange="updateStrategy()">
+              <option value="random">Random</option>
+              <option value="round-robin">Round Robin</option>
+              <option value="weighted">Weighted</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="intervalSelect">Interval</label>
+            <select id="intervalSelect" onchange="updateInterval()">
+              <option value="5000">5s</option>
+              <option value="10000">10s</option>
+              <option value="15000">15s</option>
+              <option value="20000">20s</option>
+              <option value="30000" selected>30s</option>
+              <option value="60000">60s</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Target Server Config ── -->
+      <section class="panel target-panel" id="target-section">
+        <div class="panel-header">
+          <h2>🎯 Target Server <span class="text-dim">(Protected Backend)</span></h2>
+          <span class="badge badge-live" id="targetStatusBadge">● ACTIVE</span>
+        </div>
+        <div class="target-body">
+          <div class="target-current">
+            <div class="target-info">
+              <span class="target-label">Currently protecting:</span>
+              <span class="target-url" id="currentTargetUrl">http://localhost:5000 (Built-in Demo)</span>
+            </div>
+          </div>
+          <form class="target-form" id="targetForm" onsubmit="changeTarget(event)">
+            <div class="target-input-group">
+              <input type="text" id="targetInput" placeholder="Enter target URL — e.g. http://example.com or http://192.168.1.100:8080" class="target-input">
+              <button type="submit" class="btn btn-primary">🔄 Switch Target</button>
+              <button type="button" class="btn btn-outline" onclick="resetTarget()">Reset to Demo</button>
+            </div>
+            <p class="target-hint">In Live Node mode, requests arriving on active proxy ports are reverse-proxied to this address. In Cloud Simulation mode, requests are routed virtually.</p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ── Stats ── -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="18" r="1" fill="currentColor"/></svg>
+          </div>
+          <div class="stat-card-body">
+            <span class="stat-card-value" id="statServers">0</span>
+            <span class="stat-card-label">Active Servers</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon icon-violet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div class="stat-card-body">
+            <span class="stat-card-value" id="statFlows">0</span>
+            <span class="stat-card-label">Flow Rules</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10A15.3 15.3 0 0112 2z"/></svg>
+          </div>
+          <div class="stat-card-body">
+            <span class="stat-card-value" id="statPool">0/0</span>
+            <span class="stat-card-label">VIP Pool Used</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon icon-red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="stat-card-body">
+            <span class="stat-card-value" id="statAttacks">0</span>
+            <span class="stat-card-label">Attacks Blocked</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Live Proxy Ports ── -->
+      <section class="panel proxy-panel" id="proxy-section">
+        <div class="panel-header">
+          <h2>🌐 Dynamic Virtual Ports <span class="text-dim">(Moving Target Proxy)</span></h2>
+          <div class="proxy-header-stats">
+            <span class="badge badge-live">● LIVE</span>
+            <span class="proxy-req-count">Total Requests: <strong id="proxyReqCount">0</strong></span>
+          </div>
+        </div>
+        <div class="proxy-body">
+          <div class="proxy-explanation">
+            <p>Active ports accept traffic and route it to the protected backend. On each shuffle, old ports terminate and new ports activate—rendering reconnaissance obsolete for attackers.</p>
+          </div>
+          <div class="proxy-port-grid" id="proxyPortGrid">
+            <!-- Filled by JS -->
+          </div>
+          <div class="proxy-try-section" id="proxyTrySection">
+            <h3>👆 Try It — Click an active port to test traffic routing:</h3>
+            <div class="proxy-try-links" id="proxyTryLinks">
+              <span class="empty-state">Loading proxy ports…</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Topology + Flow Table ── -->
+      <section class="panel-row">
+        <!-- Topology -->
+        <div class="panel" id="topology-section">
+          <div class="panel-header">
+            <h2>Network Topology</h2>
+            <span class="badge badge-live">● LIVE</span>
+          </div>
+          <div class="topology-container">
+            <canvas id="topologyCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Flow Table -->
+        <div class="panel" id="flow-section">
+          <div class="panel-header">
+            <h2>Flow Table <span class="text-dim">(NAT Dynamic Mapping)</span></h2>
+            <span class="badge" id="shuffleStrategyBadge">random</span>
+          </div>
+          <div class="table-wrap">
+            <table id="flowTable">
+              <thead>
+                <tr>
+                  <th>Server</th>
+                  <th>Real IP</th>
+                  <th></th>
+                  <th>Virtual IP (VIP)</th>
+                  <th>Priority</th>
+                  <th>Packets</th>
+                </tr>
+              </thead>
+              <tbody id="flowTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── History + Attack Log ── -->
+      <section class="panel-row" id="log-section">
+        <!-- Shuffle History -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Shuffle History</h2>
+          </div>
+          <div class="event-list" id="shuffleHistoryList">
+            <div class="empty-state">Waiting for first shuffle…</div>
+          </div>
+        </div>
+
+        <!-- Attack Log -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Attack Simulation Log</h2>
+            <span class="badge badge-red">ATTACK SIM</span>
+          </div>
+          <div class="event-list" id="attackLogList">
+            <div class="empty-state">No scans yet…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Add Server ── -->
+      <section class="panel panel-add">
+        <div class="panel-header">
+          <h2>Add Server to Network</h2>
+        </div>
+        <form id="addServerForm" class="add-form" onsubmit="addServer(event)">
+          <input type="text" id="newName" placeholder="Server Name (e.g. Auth Gateway)" required>
+          <input type="text" id="newIP" placeholder="Real IP (e.g. 192.168.1.70)" required pattern="^(\d{1,3}\.){3}\d{1,3}$">
+          <select id="newRole">
+            <option value="web">Web</option>
+            <option value="api">API</option>
+            <option value="database">Database</option>
+            <option value="auth">Auth</option>
+            <option value="storage">Storage</option>
+            <option value="cache">Cache</option>
+            <option value="generic">Generic</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ Add Server</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- ── Protected Site Interactive Modal Simulator ── -->
+  <div id="testModal" class="modal-backdrop" style="display:none;" onclick="closeTestModal(event)">
+    <div class="modal-dialog" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span class="modal-dot active"></span>
+          <span>Protected Backend Simulator — Route via <strong id="modalPortLabel">Port 4001</strong></span>
+        </div>
+        <button class="modal-close-btn" onclick="closeTestModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Filled dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
